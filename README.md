@@ -2,16 +2,16 @@
 
 | | |
 |---|---|
-| **Lecture time** | _[e.g. Monday 10:00]_ |
-| **Group** | _[group number and name]_ |
-| **Team number** | 6 |
+| **Lecture time** |  Monday 11:00|
+| **Group** | University Management System |
+| **Team number** | 6|
 | **Project name** | KBTU Hub — University Management System |
 
 ## Team
 
 | Student ID | GitHub username | Contribution |
 |---|---|---|
-| _[your ID]_ | _[@username]_ | Backend and frontend: Node.js server, login and roles, student / teacher / admin panels |
+| 25B150361| @bikinanuralima | Backend and frontend: Node.js server, login and roles, student / teacher / admin panels |
 | 25B152271 | @aminalbkv | Database: PostgreSQL schema, relationships, 20 test users, student schedule, ER diagram |
 | _[ID]_ | _[@username]_ | _[contribution]_ |
 
