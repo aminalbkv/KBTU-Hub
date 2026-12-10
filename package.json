@@ -1,0 +1,13 @@
+{
+  "name": "university-management-system",
+  "version": "1.0.0",
+  "description": "University Management System (UMS)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "private": true
+}

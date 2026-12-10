@@ -1,0 +1,6 @@
+1) Остановите старый сервер: Ctrl+C.
+2) Сделайте резервную копию папки UMS_BACKUP (вы это уже сделали).
+3) Распакуйте ZIP прямо в папку проекта с заменой server.js, README.md, ums_postgres.sql, test.js, test-students.js и public/index.html.
+4) ВАЖНО: не заменяйте и не удаляйте ums.db. В архиве его нет специально.
+5) Запустите: node server.js
+6) Откройте: http://localhost:3000

@@ -1,6 +1,9 @@
-const { DatabaseSync } = require('node:sqlite');
+﻿const { DatabaseSync } = require('node:sqlite');
 const crypto = require('node:crypto');
 const path = require('node:path');
+
+const testPassword = process.env.DEMO_TEST_PASSWORD;
+if (!testPassword) throw new Error('Set DEMO_TEST_PASSWORD in .env');
 
 const db = new DatabaseSync(
     path.join(__dirname, '..', 'ums.db')
@@ -28,7 +31,7 @@ for (let i = 1; i <= 20; i++) {
     const result = insert.run(
         `Test Student ${i}`,
         `student${i}@example.test`,
-        hash('DemoStudent123'),
+        hash(testPassword),
         role.id
     );
 

@@ -1,22 +1,19 @@
-// UMS — сервер сайта. База данных подключается прямо из интерфейса (раздел «База данных»).
+﻿// UMS — сервер сайта. База данных подключается прямо из интерфейса (раздел «База данных»).
 // По умолчанию работает встроенная SQLite (ums.db), для PostgreSQL нужен пакет pg (npm install).
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-// Project root (one level above src/). The database file and settings live here, not inside src/.
-const ROOT = path.join(__dirname, '..');
-// Load settings from .env if it exists (copy .env.example to .env). Passwords are never stored in the code.
-try { process.loadEnvFile(path.join(ROOT, '.env')); } catch {}
+try { process.loadEnvFile(path.join(__dirname, '..', '.env')); } catch {}
 
 const PORT = process.env.PORT || 3000;
+const ROOT = path.resolve(__dirname, '..');
 const CFG = path.join(ROOT, 'db-config.json');
 
-// Demo account passwords come from .env. If one is missing, a random one is generated and printed once.
 function demoPw(name) {
   if (process.env[name]) return process.env[name];
-  const pw = crypto.randomBytes(6).toString('hex');
+  const pw = crypto.randomBytes(12).toString('hex');
   console.log(`${name} is not set in .env, generated password: ${pw}`);
   return pw;
 }
@@ -66,7 +63,7 @@ const TABLES = ['roles', 'users', 'request_types', 'statuses', 'requests', 'depa
 // ---------- подключения к БД ----------
 function sqliteConn() {
   const { DatabaseSync } = require('node:sqlite');
-  const d = new DatabaseSync(path.join(ROOT, process.env.DB_FILE || 'ums.db'));
+  const d = new DatabaseSync(path.join(ROOT, 'ums.db'));
   d.exec('PRAGMA foreign_keys = ON');
   return {
     kind: 'sqlite', label: 'SQLite · файл ums.db',
@@ -394,7 +391,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (p.startsWith('/api/')) return await api(req, res, p);
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(fs.readFileSync(path.join(__dirname, 'public', 'index.html')));
+    res.end(fs.readFileSync(path.join(ROOT, 'public', 'index.html')));
   } catch (e) { console.error(e); send(res, 500, { error: 'Ошибка сервера: ' + e.message }); }
 });
 
@@ -407,3 +404,5 @@ const server = http.createServer(async (req, res) => {
   if (!conn) { conn = sqliteConn(); await ensureSchema(conn); }
   server.listen(PORT, () => console.log(`UMS: http://localhost:${PORT}   (база: ${conn.label})`));
 })();
+
+

@@ -1,14 +1,33 @@
-# AI usage
+﻿# AI Usage Report
 
-| Member (Student ID) | AI tool | What we used it for | What we checked or changed |
+## AI Tools
+- Claude
+- ChatGPT (OpenAI)
+
+## Purpose of Use
+- Development of the Node.js server, authentication, roles and user panels.
+- Debugging and updating automated test scripts.
+- Assistance with project structure, README, Git configuration and documentation.
+- Moving demo passwords into environment variables.
+
+## Verification
+- The application was launched and checked locally in a browser.
+- Student, teacher and administrator roles were tested.
+- Access restrictions were checked (HTTP 403).
+- `node test.js`: 20/20 tests passed.
+- `node test-students.js`: 20/20 tests passed.
+- AI-assisted changes were reviewed and tested.
+
+## Team Contributions
+
+| Student ID | AI tool | Purpose | Verification |
 |---|---|---|---|
-| _[your ID]_ | Claude | Writing the Node.js server (login, roles, API routes) and the student, teacher and admin panels; finding and fixing bugs | Ran the site on localhost:3000 and tested every function with each role; checked that a student cannot open admin routes (HTTP 403); ran `tests/test.js` (20/20 passed); asked for changes until everything worked |
-| _[your ID]_ | Claude | Preparing the repository: folder structure, README, `.gitignore`, moving demo passwords to `.env` | Checked that no passwords are in the code; ran both test files again after the move |
-| 25B152271 (@aminalbkv) | _[tool]_ | _[what for]_ | _[what was checked or changed]_ |
-| _[ID]_ | _[tool]_ | _[what for]_ | _[what was checked or changed]_ |
+| 25B150361 | Claude, ChatGPT | Server, authentication, roles and panels | Local testing and API tests |
+| 25B152271 | To be completed by team member | Database, schema and ER diagram | To be completed by team member |
+| Individual contributor | ChatGPT | Repository preparation, configuration and documentation | Both test suites passed |
 
-## Rules we followed
-
-- We used AI as a helper. Every member can explain the code in their own part.
-- We tested AI code on real data before keeping it.
-- No passwords or API keys are in the repository; they go into `.env`, which is in `.gitignore`.
+## Rules Followed
+- AI was used as an assistance tool.
+- The team remains responsible for the code and its correctness.
+- No actual passwords or API keys are stored in the repository.
+- Environment secrets are kept in `.env`, which is excluded by `.gitignore`.

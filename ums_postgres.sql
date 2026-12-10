@@ -1,4 +1,4 @@
--- UMS: схема и тестовые данные для PostgreSQL (pgAdmin)
+﻿-- UMS: схема и тестовые данные для PostgreSQL (pgAdmin)
 -- Выполнять в Query Tool, подключившись к базе ums_db
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- для хеширования паролей
@@ -96,9 +96,9 @@ INSERT INTO courses(title, code, credits, department_id) VALUES
  ('Микроэкономика', 'EC101', 3, 2);
 
 INSERT INTO users(full_name, email, password_hash, role_id) VALUES
- ('Нурлима Ахметова', 'nurlima@ums.kz', crypt('student123', gen_salt('bf')), 1),
- ('Администратор',    'admin@ums.kz',   crypt('admin123',   gen_salt('bf')), 2),
- ('Айгерим Сериккызы', 'teacher@ums.kz', crypt('teacher123', gen_salt('bf')), 3);
+ ('Нурлима Ахметова', 'nurlima@ums.kz', crypt(gen_random_uuid()::text, gen_salt('bf')), 1),
+ ('Администратор',    'admin@ums.kz',   crypt(gen_random_uuid()::text,   gen_salt('bf')), 2),
+ ('Айгерим Сериккызы', 'teacher@ums.kz', crypt(gen_random_uuid()::text, gen_salt('bf')), 3);
 
 UPDATE courses SET teacher_id = 3;  -- преподаватель ведёт все тестовые курсы
 
@@ -116,3 +116,4 @@ FROM requests r
 JOIN users u ON u.id = r.user_id
 JOIN request_types t ON t.id = r.request_type_id
 JOIN statuses s ON s.id = r.status_id;
+

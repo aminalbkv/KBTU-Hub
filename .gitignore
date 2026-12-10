@@ -1,14 +1,18 @@
-.DS_Store
+﻿.DS_Store
+Thumbs.db
 node_modules/
 .env
 .env.*
 !.env.example
+db-config.json
 *.db
 *.db-wal
 *.db-shm
 *.db-journal
+*.sqlite
+*.sqlite3
 *.log
-db-config.json
-
-# Test output
-*-results.json
+npm-debug.log*
+backup_before_github/
+test-results.json
+test-students-results.json
