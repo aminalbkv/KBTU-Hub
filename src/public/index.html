@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UMS — University Management System</title>
+<style>
+:root{--bg:#eeebfb;--surf:#fff;--ink:#241f4d;--mute:#6b6791;--ac:#5b4bc4;--dk:#2e2a5e;--line:#d9d4f3;--ok:#cfeedd;--okt:#1d6b43;--wa:#fde8c4;--wat:#8a5a0a;--in:#d4e1fb;--int:#2a50a8;--rj:#fbd6d6;--rjt:#9b1c1c}
+@media (prefers-color-scheme:dark){:root{--bg:#171433;--surf:#221e47;--ink:#ece9ff;--mute:#a49fcf;--ac:#8c7df0;--dk:#0f0d26;--line:#352f6b;--ok:#1d4a37;--okt:#8fe0b4;--wa:#4e3a14;--wat:#f2c36d;--in:#233a6e;--int:#a6c2ff;--rj:#4d2020;--rjt:#ffb4b4}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{background:var(--ac);color:#fff;border:1px solid var(--ac);border-radius:10px;padding:9px 16px;font-weight:600;cursor:pointer}
+.btn.l{background:var(--surf);color:var(--ac)}
+.btn.s{padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.6}
+input,select,textarea{width:100%;background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+label{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
+h1{font-size:30px;letter-spacing:-.02em}h2{font-size:22px;margin-bottom:14px}
+.mute{color:var(--mute)}.err{color:var(--rjt)}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:24px}
+.login .card{width:100%;max-width:400px}
+.shell{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:var(--dk);color:#d8d3ff;padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+aside b{color:#fff;font-size:22px;margin-bottom:4px}
+aside small{opacity:.7;margin-bottom:16px}
+aside button{background:none;border:0;text-align:left;color:inherit;padding:10px 12px;border-radius:10px;cursor:pointer}
+aside button.on{background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+aside .out{margin-top:auto}
+main{padding:28px;max-width:960px;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.kpi{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpi strong{font-size:32px;display:block;line-height:1.1}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.Approved{background:var(--ok);color:var(--okt)}.Pending{background:var(--wa);color:var(--wat)}.InReview{background:var(--in);color:var(--int)}.Rejected{background:var(--rj);color:var(--rjt)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--surf);border-radius:99px;padding:5px 14px;cursor:pointer;font-size:14px}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.cta{background:var(--ac);color:#fff;border-radius:16px;padding:22px;font-size:20px;font-weight:700;cursor:pointer;margin-bottom:22px;display:flex;justify-content:space-between}
+.opt{display:block;width:100%;text-align:left;background:var(--surf);border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer}
+.opt.on{border-color:var(--ac)}
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--ac)}
+.bar span:first-child{width:90px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+.dbok{border-left:4px solid var(--ac)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--dk);color:#fff;padding:10px 18px;border-radius:12px;display:none;z-index:9}
+@media(max-width:760px){.shell{grid-template-columns:1fr}aside{flex-direction:row;flex-wrap:wrap;align-items:center}aside small{display:none}aside .out{margin:0 0 0 auto}main{padding:18px}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RU={Pending:'Ожидает','In Review':'На проверке',Approved:'Одобрено',Rejected:'Отклонено'};
+const cls=s=>s.replace(' ','');
+const day=s=>String(s).slice(0,10);
+let token=sessionStorage.getItem('t'),user=JSON.parse(sessionStorage.getItem('u')||'null'),tab='',lang=localStorage.getItem('ums_lang')||'ru',D={f:'All',reg:false,sel:null};
+const LEX={en:{'Дашборд':'Dashboard','Заявки':'Requests','Пользователи':'Users','Курсы':'Courses','База данных':'Database','Мои курсы':'My courses','Мои заявки':'My requests','Новая заявка':'New request','Главная':'Home','GPA и оценки':'GPA & Grades','Поиск':'Search','Расписание':'Schedule','Объявления':'Announcements','Видеоуроки':'Video lessons','Уведомления':'Notifications','Выйти':'Sign out','Студент':'Student','Преподаватель':'Teacher','Администратор':'Administrator','Сохранить':'Save','Добавить':'Add','Удалить':'Delete','Поиск по студентам, преподавателям и курсам':'Search students, teachers and courses','День недели':'Day of week','Время начала':'Start time','Время окончания':'End time','Аудитория':'Room','Название':'Title','Описание':'Description','Опубликовать':'Publish','Ссылка на видео':'Video URL','Добавить расписание':'Add schedule','Нет данных':'No data'},kz:{'Дашборд':'Басқару тақтасы','Заявки':'Өтінімдер','Пользователи':'Пайдаланушылар','Курсы':'Курстар','База данных':'Дерекқор','Мои курсы':'Менің курстарым','Мои заявки':'Менің өтінімдерім','Новая заявка':'Жаңа өтінім','Главная':'Басты бет','GPA и оценки':'GPA және бағалар','Поиск':'Іздеу','Расписание':'Кесте','Объявления':'Хабарландырулар','Видеоуроки':'Бейнесабақтар','Уведомления':'Хабарламалар','Выйти':'Шығу','Студент':'Студент','Преподаватель':'Оқытушы','Администратор':'Әкімші','Сохранить':'Сақтау','Добавить':'Қосу','Удалить':'Жою','Поиск по студентам, преподавателям и курсам':'Студенттерді, оқытушыларды және курстарды іздеу','День недели':'Апта күні','Время начала':'Басталу уақыты','Время окончания':'Аяқталу уақыты','Аудитория':'Аудитория','Название':'Атауы','Описание':'Сипаттама','Опубликовать':'Жариялау','Ссылка на видео':'Видео сілтемесі','Добавить расписание':'Кесте қосу','Нет данных':'Дерек жоқ'}};
+function tr(s){return (LEX[lang]||{})[s]||s} function trHtml(h){if(lang==='ru')return h;for(const [a,b] of Object.entries(LEX[lang]||{}))h=h.split(a).join(b);return h;}
+
+async function api(p,m,b){
+  const r=await fetch('/api'+p,{method:m||'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:b?JSON.stringify(b):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401&&token){logout('Сессия истекла, войдите снова');throw new Error('401')}
+  if(!r.ok)throw new Error(j.error||'Ошибка');
+  return j;
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)}
+function logout(msg){token=null;user=null;sessionStorage.clear();renderLogin();if(msg)toast(msg)}
+
+/* ---------- вход ---------- */
+function renderLogin(){
+  $('#app').innerHTML=`<div class="login"><div class="card">
+    <div style="font-size:34px">🏛</div><h1>${D.reg?'Регистрация':'С возвращением!'}</h1>
+    <p class="mute" style="margin-bottom:18px">University Management System</p>
+    <form id="lf">
+    ${D.reg?'<label>Полное имя</label><input name="full_name" required>':''}
+    <label>Email</label><input name="email" type="email" value="${D.reg?'':'nurlima@ums.kz'}" required>
+    <label>Пароль</label><input name="password" type="password" value="" required>
+    <button class="btn" style="width:100%">${D.reg?'Создать аккаунт':'Войти'}</button></form>
+    <p style="text-align:center;margin-top:14px"><a href="#" data-a="reg" style="color:var(--ac)">${D.reg?'Уже есть аккаунт? Войти':'Создать аккаунт'}</a></p>
+    ${D.reg?'':'<p class="mute" style="font-size:12px;text-align:center;margin-top:10px">Демо: nurlima@ums.kz · teacher@ums.kz · admin@ums.kz<br>пароли задаются в файле .env</p>'}
+  </div></div>`;
+  $('#lf').onsubmit=async e=>{
+    e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+    try{
+      if(D.reg){await api('/register','POST',f);toast('Аккаунт создан, войдите');D.reg=false;return renderLogin()}
+      const r=await api('/login','POST',f);token=r.token;user=r.user;
+      sessionStorage.setItem('t',token);sessionStorage.setItem('u',JSON.stringify(user));start();
+    }catch(x){if(x.message!=='401')toast(x.message)}
+  };
+}
+
+/* ---------- каркас ---------- */
+const ROLE={student:'Студент',teacher:'Преподаватель',admin:'Администратор'};
+const COMMON=[['search','Поиск'],['schedule','Расписание'],['announcements','Объявления'],['videos','Видеоуроки'],['notifications','Уведомления']];
+const TABS=()=> (user.role==='admin'?[['dash','Дашборд'],['reqs','Заявки'],['users','Пользователи'],['courses','Курсы'],['db','База данных'],['schedule','Расписание'],['announcements','Объявления'],['videos','Видеоуроки'],['search','Поиск']]:user.role==='teacher'?[['home','Мои курсы'],['reqs','Мои заявки'],['new','Новая заявка'],...COMMON]:[['home','Главная'],['gpa','GPA и оценки'],['reqs','Мои заявки'],['new','Новая заявка'],...COMMON]).map(([k,v])=>[k,tr(v)]);
+function start(){
+  $('#app').innerHTML=`<div class="shell"><aside><b>🏛 UMS</b><small>${esc(user.full_name)}<br>${ROLE[user.role]||user.role}</small>
+  <div style="display:flex;gap:6px;align-items:center;margin:6px 0"><select id="language" style="margin:0;padding:6px"><option value="ru" ${lang==='ru'?'selected':''}>RU</option><option value="en" ${lang==='en'?'selected':''}>EN</option><option value="kz" ${lang==='kz'?'selected':''}>KZ</option></select></div><span id="nav" style="display:contents"></span><button class="out" data-a="out">${tr('Выйти')}</button></aside><main id="main"></main></div>`;
+  show(TABS()[0][0]);
+}
+async function show(t){
+  tab=t;
+  $('#nav').innerHTML=TABS().map(([k,l])=>`<button data-a="tab" data-t="${k}" class="${k===t?'on':''}">${l}</button>`).join('');
+  const m=$('#main');m.innerHTML='<p class="mute">Загрузка…</p>';
+  try{m.innerHTML=trHtml(await V[t]())}catch(e){if(e.message!=='401')m.innerHTML=`<p class="err">${esc(e.message)}</p>`}
+}
+const tag=s=>`<span class="tag ${cls(s)}">${RU[s]||esc(s)}</span>`;
+
+function reqRow(r,adm){
+  const act=adm&&(r.status==='Pending'||r.status==='In Review')?`<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+    ${r.status==='Pending'?`<button class="btn l s" data-a="st" data-id="${r.id}" data-s="In Review">В работу</button>`:''}
+    <button class="btn s" data-a="st" data-id="${r.id}" data-s="Approved">Одобрить</button>
+    <button class="btn l s" data-a="st" data-id="${r.id}" data-s="Rejected">Отклонить</button></div>`:'';
+  return `<div class="row"><div><b>${esc(r.type_ru)}</b><div class="mute" style="font-size:13px">#RQ-${1000+Number(r.id)} · ${day(r.created_at)}${adm?' · '+esc(r.user_name):''}</div>
+  ${r.description?`<div style="font-size:14px">${esc(r.description)}</div>`:''}${act}</div>${tag(r.status)}</div>`;
+}
+function listHtml(){
+  const L=D.reqs.filter(r=>D.f==='All'||r.status===D.f);
+  return L.length?L.map(r=>reqRow(r,user.role==='admin')).join(''):'<p class="mute">Заявок нет</p>';
+}
+
+/* ---------- экраны ---------- */
+async function teacherHome(){
+  const c=await api('/teacher/courses');
+  return `<h1>Здравствуйте, ${esc(user.full_name.split(' ')[0])}!</h1><p class="mute" style="margin-bottom:20px">Кабинет преподавателя</p>
+  <div class="grid"><div class="kpi"><strong>${c.length}</strong><span class="mute">Мои курсы</span></div><div class="kpi"><strong>${c.reduce((s,x)=>s+x.students,0)}</strong><span class="mute">Студентов всего</span></div></div>
+  <div class="card" style="margin-bottom:18px"><h2>Мои курсы</h2>${c.map(x=>`<div class="row"><div><b>${esc(x.title)}</b><div class="mute" style="font-size:13px">${esc(x.code)} · ${esc(x.department)} · ${x.credits} кр. · ${x.students} студ.</div></div><button class="btn l s" data-a="roster" data-id="${x.id}">Студенты</button></div>`).join('')||'<p class="mute">Курсы пока не назначены</p>'}</div>
+  <div id="roster"></div>`;
+}
+const V={
+  async home(){
+    if(user.role==='teacher')return teacherHome();
+    const [reqs,courses]=await Promise.all([api('/requests'),api('/my-courses')]);
+    return `<h1>Привет, ${esc(user.full_name.split(' ')[0])}!</h1><p class="mute" style="margin-bottom:20px">Студенческий портал</p>
+    <div class="cta" data-a="tab" data-t="new"><span>Подать заявку</span><span>→</span></div>
+    <div class="card" style="margin-bottom:18px"><h2>Последние заявки</h2>${reqs.slice(0,3).map(r=>reqRow(r)).join('')||'<p class="mute">Пока нет заявок</p>'}</div>
+    <div class="card"><h2>Мои курсы</h2>${courses.map(c=>`<div class="row"><div><b>${esc(c.title)}</b><div class="mute" style="font-size:13px">${esc(c.code)} · ${esc(c.department)}</div></div><b style="color:var(--ac)">${c.credits} кр.</b></div>`).join('')||'<p class="mute">Курсов нет</p>'}</div>`;
+  },
+  async gpa(){
+    const s=await api('/academic/summary');
+    const gradeRows=s.courses.map(c=>`<tr><td><b>${esc(c.title)}</b><div class="mute">${esc(c.code)}</div></td><td>${c.credits}</td><td>${c.attestation1==null?'—':Number(c.attestation1).toFixed(1)+'%'}</td><td>${c.attestation2==null?'—':Number(c.attestation2).toFixed(1)+'%'}</td><td>${c.letter_grade?esc(c.letter_grade)+' · '+Number(c.grade_points).toFixed(2):'—'}</td></tr>`).join('');
+    return `<h1>GPA и успеваемость</h1><p class="mute" style="margin-bottom:18px">Стандартная демонстрационная шкала 4.0. GPA рассчитывается с учётом кредитов предметов.</p>
+      <div class="grid"><div class="kpi"><strong>${s.gpa===null?'—':Number(s.gpa).toFixed(2)+' / 4.00'}</strong><span class="mute">Текущий GPA</span></div><div class="kpi"><strong>${s.graded_credits}</strong><span class="mute">Кредитов с оценкой</span></div></div>
+      <div class="card" style="overflow-x:auto;margin-bottom:18px"><h2>Аттестации и оценки</h2><table><tr><th>Предмет</th><th>Кредиты</th><th>Аттестация 1</th><th>Аттестация 2</th><th>Итоговая оценка</th></tr>${gradeRows}</table>${s.courses.length?'':'<p class="mute">Курсы пока не назначены.</p>'}</div>
+      <div class="card" style="margin-bottom:18px"><h2>Стандартная шкала GPA 4.0</h2><div class="chips">${[['A','4.00'],['A−','3.67'],['B+','3.33'],['B','3.00'],['B−','2.67'],['C+','2.33'],['C','2.00'],['C−','1.67'],['D+','1.33'],['D','1.00'],['F','0.00']].map(x=>`<span class="chip"><b>${x[0]}</b> · ${x[1]}</span>`).join('')}</div><p class="mute" style="font-size:12px">Демонстрационная шкала; официальная шкала университета может отличаться.</p></div>
+      <div class="card"><h2>GPA Calculator</h2><p class="mute" style="margin-bottom:12px">Добавьте предметы, укажите кредиты и grade points от 0.00 до 4.00.</p><div id="calcRows"><div class="two calc-row"><input type="number" min="1" max="30" value="3" placeholder="Кредиты"><input type="number" min="0" max="4" step="0.01" value="4" placeholder="GPA (0–4)"></div><div class="two calc-row"><input type="number" min="1" max="30" value="4" placeholder="Кредиты"><input type="number" min="0" max="4" step="0.01" value="3.5" placeholder="GPA (0–4)"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn l" data-a="addCalc">Добавить предмет</button><button class="btn" data-a="calcGpa">Рассчитать GPA</button></div><p id="calcResult" style="margin-top:14px;font-weight:700"></p></div>`;
+  },
+  async reqs(){
+    D.reqs=await api('/requests');D.f='All';
+    return `<h2>${user.role==='admin'?'Все заявки':'Мои заявки'}</h2><div class="chips">${['All','Pending','In Review','Approved','Rejected'].map(f=>`<span class="chip ${f==='All'?'on':''}" data-a="f" data-f="${f}">${f==='All'?'Все':RU[f]}</span>`).join('')}</div><div class="card" id="list">${listHtml()}</div>`;
+  },
+  async new(){
+    const t=await api('/request-types');D.sel=t[0]&&t[0].id;
+    return `<h2>Новая заявка</h2>${t.map(x=>`<button class="opt ${x.id===D.sel?'on':''}" data-a="sel" data-id="${x.id}"><b>${esc(x.description)}</b><div class="mute" style="font-size:13px">${esc(x.name)}</div></button>`).join('')}
+    <label style="margin-top:12px">Описание (необязательно)</label><textarea id="desc" rows="4"></textarea><button class="btn" data-a="send">Отправить заявку</button>`;
+  },
+  async dash(){
+    const [s,reqs]=await Promise.all([api('/stats'),api('/requests')]);D.reqs=reqs;
+    const mx=Math.max(1,...Object.values(s.by));
+    return `<h1 style="margin-bottom:16px">Дашборд</h1><div class="grid"><div class="kpi"><strong>${s.total}</strong><span class="mute">Всего заявок</span></div>
+    <div class="kpi"><strong>${s.by['Pending']||0}</strong><span class="mute">Ожидают</span></div><div class="kpi"><strong>${s.by['In Review']||0}</strong><span class="mute">На проверке</span></div>
+    <div class="kpi"><strong>${s.by['Approved']||0}</strong><span class="mute">Одобрено</span></div></div>
+    <div class="card" style="margin-bottom:18px"><h2>По статусам</h2>${Object.entries(s.by).map(([k,v])=>`<div class="bar"><span>${RU[k]||esc(k)}</span><i style="width:${Math.round(v/mx*100)}%;min-width:4px"></i><b>${v}</b></div>`).join('')}</div>
+    <div class="card"><h2>Последние заявки</h2>${reqs.slice(0,5).map(r=>reqRow(r,true)).join('')}</div>`;
+  },
+  async users(){
+    const u=await api('/users');
+    return `<h2>Пользователи</h2><div class="card" style="margin-bottom:18px"><h3 style="margin-bottom:10px">Добавить пользователя</h3><form id="uf"><div class="two"><div><label>Полное имя</label><input name="full_name" required></div><div><label>Email</label><input name="email" type="email" required></div></div><div class="two"><div><label>Пароль (от 6 символов)</label><input name="password" type="password" minlength="6" required></div><div><label>Роль</label><select name="role"><option value="teacher">Преподаватель</option><option value="student">Студент</option></select></div></div><button class="btn">Добавить</button></form></div><div class="card" style="overflow-x:auto"><table><tr><th>ID</th><th>Имя</th><th>Email</th><th>Роль</th><th>Статус</th><th>Действия</th></tr>
+    ${u.map(x=>`<tr><td>${x.id}</td><td>${esc(x.full_name)}</td><td>${esc(x.email)}</td><td>${ROLE[x.role]||esc(x.role)}</td><td>${esc(x.status)}</td><td><button class="btn l s" data-a="toggleUser" data-id="${x.id}" data-status="${x.status}">${x.status==='blocked'?'Активировать':'Блокировать'}</button></td></tr>`).join('')}</table></div>`;
+  },
+  async courses(){
+    const [c,u]=await Promise.all([api('/courses'),api('/users')]);
+    const t=u.filter(x=>x.role==='teacher');
+    return `<h2>Курсы и преподаватели</h2><div class="card" style="margin-bottom:14px"><form id="courseForm"><div class="two"><input name="title" placeholder="Название курса" required><input name="code" placeholder="Код курса" required></div><div class="two"><input name="credits" type="number" min="1" max="30" placeholder="Кредиты" required><input name="department_id" type="number" min="1" value="1" placeholder="ID кафедры" required></div><button class="btn">Добавить курс</button></form></div><div class="card" style="overflow-x:auto"><table><tr><th>Курс</th><th>Кафедра</th><th>Студентов</th><th>Преподаватель</th><th>Действия</th></tr>${c.map(x=>`<tr><td><b>${esc(x.title)}</b><div class="mute" style="font-size:12px">${esc(x.code)}</div></td><td>${esc(x.department)}</td><td>${x.students}</td><td><select data-a="setT" data-id="${x.id}" style="margin:0;min-width:170px"><option value="">— не назначен —</option>${t.map(y=>`<option value="${y.id}" ${y.id===x.teacher_id?'selected':''}>${esc(y.full_name)}</option>`).join('')}</select></td><td><button class="btn l s" data-a="editCourse" data-id="${x.id}" data-title="${esc(x.title)}" data-code="${esc(x.code)}" data-credits="${x.credits}">Изменить</button> <button class="btn l s" data-a="deleteCourse" data-id="${x.id}">Удалить</button></td></tr>`).join('')}</table></div>`;
+  },
+  async search(){return `<h2>Поиск</h2><div class="card"><label>Поиск по студентам, преподавателям и курсам</label><input id="searchQ" placeholder="Имя, email или код курса"><button class="btn" data-a="doSearch">Искать</button><div id="searchResults" style="margin-top:16px"></div></div>`},
+  async schedule(){const [items,courses]=await Promise.all([api('/schedule'),user.role==='admin'?api('/courses'):Promise.resolve([])]);const days=['','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];return `<h2>Расписание</h2>${user.role==='admin'?`<div class="card" style="margin-bottom:16px"><h3>Добавить расписание</h3><form id="scheduleForm"><label>Курс</label><select name="course_id">${courses.map(c=>`<option value="${c.id}">${esc(c.title)} (${esc(c.code)})</option>`).join('')}</select><div class="two"><div><label>День недели</label><select name="day_of_week">${days.slice(1).map((d,i)=>`<option value="${i+1}">${d}</option>`).join('')}</select></div><div><label>Аудитория</label><input name="room" placeholder="A-101"></div></div><div class="two"><div><label>Время начала</label><input name="start_time" type="time" required></div><div><label>Время окончания</label><input name="end_time" type="time" required></div></div><button class="btn">Добавить расписание</button></form></div>`:''}<div class="card" style="overflow-x:auto"><table><tr><th>День</th><th>Время</th><th>Курс</th><th>Преподаватель</th><th>Аудитория</th>${user.role==='admin'?'<th></th>':''}</tr>${items.map(x=>`<tr><td>${days[Number(x.day_of_week)]}</td><td>${esc(x.start_time)}–${esc(x.end_time)}</td><td>${esc(x.title)} <small>${esc(x.code)}</small></td><td>${esc(x.teacher_name||'—')}</td><td>${esc(x.room||'—')}</td>${user.role==='admin'?`<td><button class="btn l s" data-a="delSchedule" data-id="${x.id}">Удалить</button></td>`:''}</tr>`).join('')}</table>${items.length?'':'<p class="mute">Нет данных</p>'}</div>`},
+  async announcements(){const a=await api('/announcements');return `<h2>Объявления</h2>${user.role==='admin'?`<div class="card" style="margin-bottom:16px"><form id="announcementForm"><label>Название</label><input name="title" required><label>Описание</label><textarea name="body" rows="3" required></textarea><button class="btn">Опубликовать</button></form></div>`:''}${a.map(x=>`<div class="card" style="margin-bottom:12px"><h3>${esc(x.title)}</h3><p style="white-space:pre-wrap;margin:8px 0">${esc(x.body)}</p><small class="mute">${esc(x.author||'UMS')} · ${day(x.created_at)}</small></div>`).join('')||'<p class="mute">Нет объявлений</p>'}`},
+  async videos(){const [v,c]=await Promise.all([api('/videos'),user.role==='admin'?api('/courses'):user.role==='teacher'?api('/teacher/courses'):Promise.resolve([])]);return `<h2>Видеоуроки</h2>${['admin','teacher'].includes(user.role)?`<div class="card" style="margin-bottom:16px"><form id="videoForm"><label>Название</label><input name="title" required><label>Ссылка на видео</label><input name="url" type="url" placeholder="https://..." required><label>Курс</label><select name="course_id"><option value="">Общее видео</option>${c.map(x=>`<option value="${x.id}">${esc(x.title)}</option>`).join('')}</select><label>Описание</label><textarea name="description"></textarea><button class="btn">Добавить видео</button></form></div>`:''}${v.map(x=>`<div class="card" style="margin-bottom:12px"><h3>${esc(x.title)}</h3><p class="mute">${esc(x.course_title||'Общее')}</p><p>${esc(x.description||'')}</p><a href="${esc(x.url)}" target="_blank" rel="noopener">Открыть видео ↗</a>${user.role==='admin'?` <button class="btn l s" data-a="delVideo" data-id="${x.id}">Удалить</button>`:''}</div>`).join('')||'<p class="mute">Видеоуроков пока нет</p>'}`},
+  async notifications(){const n=await api('/notifications');return `<h2>Уведомления</h2>${n.map(x=>`<div class="card" style="margin-bottom:10px;opacity:${x.is_read?'.65':'1'}"><div class="row"><b>${esc(x.title)}</b>${x.is_read?'':'<span class="tag Pending">Новое</span>'}</div><p>${esc(x.body)}</p><small class="mute">${day(x.created_at)}</small>${x.is_read?'':`<p style="margin-top:8px"><button class="btn s" data-a="readNotice" data-id="${x.id}">Отметить прочитанным</button></p>`}</div>`).join('')||'<p class="mute">Нет уведомлений</p>'}`},
+  async db(){
+    const s=await api('/db/status');
+    return `<h2>База данных</h2><div class="card dbok" style="margin-bottom:18px"><span class="mute">Сейчас подключено</span><h2 style="margin:4px 0 12px">${esc(s.label)}</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${s.tables.map(t=>`<span class="tag ${t.count==null?'Rejected':'InReview'}">${t.name}: ${t.count==null?'нет':t.count}</span>`).join('')}</div></div>
+    <div class="card"><h2>Подключить PostgreSQL</h2><form id="cf"><div class="two"><div><label>Хост</label><input name="host" value="localhost" required></div><div><label>Порт</label><input name="port" value="5432"></div></div>
+    <div class="two"><div><label>Имя базы</label><input name="database" value="ums_db" required></div><div><label>Пользователь</label><input name="user" value="postgres" required></div></div>
+    <label>Пароль</label><input name="password" type="password">
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" name="create" style="width:auto;margin:0" checked> Создать таблицы и тестовые данные, если их нет</label>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn">Подключить</button>${s.kind==='pg'?'<button type="button" class="btn l" data-a="sqlite">Вернуться на SQLite</button>':''}</div></form>
+    <p class="mute" style="font-size:13px;margin-top:12px">После подключения нужно войти заново — пользователи будут браться из выбранной базы.</p></div>`;
+  },
+};
+
+/* ---------- действия ---------- */
+const A={
+  async roster(el){try{const s=await api(`/courses/${el.dataset.id}/students`);const cid=Number(el.dataset.id);$('#roster').innerHTML=`<div class="card" style="overflow-x:auto"><h2>Студенты курса · оценки и аттестации</h2><p class="mute" style="margin-bottom:12px">Аттестации указываются в процентах от 0 до 100. Итоговая оценка задаётся по стандартной шкале GPA 4.0.</p><table><tr><th>Студент</th><th>Атт. 1</th><th>Атт. 2</th><th>Итог</th><th></th></tr>${s.map(x=>`<tr><td><b>${esc(x.full_name)}</b><div class="mute">${esc(x.email)}</div></td><td><input class="grade-a1" data-user="${x.id}" type="number" min="0" max="100" step="0.1" placeholder="0–100" style="min-width:85px;margin:0"></td><td><input class="grade-a2" data-user="${x.id}" type="number" min="0" max="100" step="0.1" placeholder="0–100" style="min-width:85px;margin:0"></td><td><select class="grade-letter" data-user="${x.id}" style="min-width:90px;margin:0"><option value="">Оценка</option>${['A','A-','B+','B','B-','C+','C','C-','D+','D','F'].map(g=>`<option>${g}</option>`).join('')}</select></td><td><button class="btn s" data-a="saveGrade" data-user="${x.id}" data-course="${cid}">Сохранить</button></td></tr>`).join('')}</table>${s.length?'':'<p class="mute">Нет записанных студентов</p>'}</div>`;$('#roster').scrollIntoView({behavior:'smooth'})}catch(e){toast(e.message)}},
+  async saveGrade(el){const id=el.dataset.user;const a1=document.querySelector(`.grade-a1[data-user="${id}"]`).value;const a2=document.querySelector(`.grade-a2[data-user="${id}"]`).value;const letter=document.querySelector(`.grade-letter[data-user="${id}"]`).value;if(!letter){toast('Выберите итоговую оценку');return}try{await api('/academic/grades','POST',{user_id:Number(id),course_id:Number(el.dataset.course),attestation1:a1,attestation2:a2,letter_grade:letter});toast('Оценка и аттестации сохранены')}catch(e){toast(e.message)}},
+  async setT(el){try{await api(`/courses/${el.dataset.id}/teacher`,'PATCH',{teacher_id:el.value||null});toast('Преподаватель назначен')}catch(e){toast(e.message)}},
+  async toggleUser(el){const status=el.dataset.status==='blocked'?'active':'blocked';try{await api('/users/'+el.dataset.id,'PATCH',{status});show('users')}catch(e){toast(e.message)}},
+  async editCourse(el){const title=prompt('Название курса',el.dataset.title);if(title===null)return;const code=prompt('Код курса',el.dataset.code);if(code===null)return;const credits=Number(prompt('Количество кредитов',el.dataset.credits));if(!credits)return;try{await api('/courses/'+el.dataset.id,'PATCH',{title,code,credits});show('courses')}catch(e){toast(e.message)}},
+  async deleteCourse(el){if(!confirm('Удалить курс? Курс с записями студентов удалить нельзя.'))return;try{await api('/courses/'+el.dataset.id,'DELETE');show('courses')}catch(e){toast(e.message)}},
+  async doSearch(){const q=$('#searchQ').value.trim();if(!q)return;try{const r=await api('/search?q='+encodeURIComponent(q));$('#searchResults').innerHTML=['students','teachers','courses'].map(k=>`<h3 style="margin:12px 0">${{students:'Студенты',teachers:'Преподаватели',courses:'Курсы'}[k]}</h3>`+(r[k].map(x=>`<div class="row"><b>${esc(x.full_name||x.title)}</b><span class="mute">${esc(x.email||x.code||'')}</span></div>`).join('')||'<p class="mute">Нет результатов</p>')).join('')}catch(e){toast(e.message)}},
+  async delSchedule(el){if(!confirm('Удалить занятие?'))return;try{await api('/schedule/'+el.dataset.id,'DELETE');show('schedule')}catch(e){toast(e.message)}},
+  async delVideo(el){if(!confirm('Удалить видео?'))return;try{await api('/videos/'+el.dataset.id,'DELETE');show('videos')}catch(e){toast(e.message)}},
+  async readNotice(el){try{await api('/notifications/'+el.dataset.id+'/read','PATCH',{});show('notifications')}catch(e){toast(e.message)}},
+  reg(){D.reg=!D.reg;renderLogin()},
+  addCalc(){const box=$('#calcRows');const row=document.createElement('div');row.className='two calc-row';row.innerHTML='<input type="number" min="1" max="30" value="3" placeholder="Кредиты"><input type="number" min="0" max="4" step="0.01" value="3.5" placeholder="GPA (0–4)">';box.appendChild(row)},
+  calcGpa(){let credits=0,weighted=0;for(const row of document.querySelectorAll('.calc-row')){const c=Number(row.children[0].value),g=Number(row.children[1].value);if(!Number.isFinite(c)||c<=0||!Number.isFinite(g)||g<0||g>4){toast('Проверьте кредиты и GPA (0–4)');return}credits+=c;weighted+=c*g}$('#calcResult').textContent=`Результат: ${(weighted/credits).toFixed(2)} / 4.00`},
+  out(){logout()},
+  tab(el){show(el.dataset.t)},
+  f(el){D.f=el.dataset.f;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===el));$('#list').innerHTML=listHtml()},
+  sel(el){D.sel=Number(el.dataset.id);document.querySelectorAll('.opt').forEach(o=>o.classList.toggle('on',o===el))},
+  async send(){try{await api('/requests','POST',{request_type_id:D.sel,description:$('#desc').value});toast('Заявка отправлена');show('reqs')}catch(e){toast(e.message)}},
+  async st(el){try{await api(`/requests/${el.dataset.id}/status`,'PATCH',{status:el.dataset.s});toast('Статус обновлён');show(tab)}catch(e){toast(e.message)}},
+  async sqlite(){try{await api('/db/connect','POST',{kind:'sqlite'});logout('Подключена SQLite. Войдите заново')}catch(e){toast(e.message)}},
+};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a&&a.tagName!=='SELECT'){e.preventDefault();A[a.dataset.a](a)}});
+document.addEventListener('change',e=>{if(e.target.matches('select[data-a="setT"]'))A.setT(e.target);if(e.target.id==='language'){lang=e.target.value;localStorage.setItem('ums_lang',lang);start()}});
+document.addEventListener('submit',async e=>{
+  const form=e.target;
+  if(form.id==='scheduleForm'){e.preventDefault();try{await api('/schedule','POST',Object.fromEntries(new FormData(form)));toast('Расписание добавлено');show('schedule')}catch(x){toast(x.message)}return}
+  if(form.id==='announcementForm'){e.preventDefault();try{await api('/announcements','POST',Object.fromEntries(new FormData(form)));toast('Объявление опубликовано');show('announcements')}catch(x){toast(x.message)}return}
+  if(form.id==='videoForm'){e.preventDefault();const f=Object.fromEntries(new FormData(form));if(!f.course_id)f.course_id=null;try{await api('/videos','POST',f);toast('Видео добавлено');show('videos')}catch(x){toast(x.message)}return}
+  if(form.id==='courseForm'){e.preventDefault();try{await api('/courses','POST',Object.fromEntries(new FormData(form)));toast('Курс добавлен');show('courses')}catch(x){toast(x.message)}return}
+  if(e.target.id==='uf'){e.preventDefault();try{await api('/users','POST',Object.fromEntries(new FormData(e.target)));toast('Пользователь добавлен');show('users')}catch(x){toast(x.message)}return}
+  if(e.target.id!=='cf')return;e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));f.create=!!f.create;
+  const b=e.target.querySelector('button');b.disabled=true;b.textContent='Подключаемся…';
+  try{const r=await api('/db/connect','POST',f);logout('Подключено: '+r.label+'. Войдите заново')}
+  catch(x){toast(x.message);b.disabled=false;b.textContent='Подключить'}
+});
+user&&token?start():renderLogin();
+</script>
+</body>
+</html>
